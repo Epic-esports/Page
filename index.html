@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="bn" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>তরিকুলের নোটপ্যাড</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    
+    @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap');
+    
+    * {
+      font-family: 'Hind Siliguri', sans-serif;
+    }
+    
+    .note-card {
+      transition: all 0.3s ease;
+    }
+    
+    .note-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+    }
+    
+    .btn-loading {
+      opacity: 0.6;
+      pointer-events: none;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="h-full">
+  <main class="h-full w-full overflow-auto" style="margin: 0; padding: 0;">
+   <div class="min-h-full w-full p-6">
+    <div class="max-w-6xl mx-auto"><!-- Header -->
+     <header class="mb-8 text-center">
+      <h1 id="appTitle" class="text-5xl font-bold mb-2">📓 তরিকুলের নোটপ্যাড</h1>
+      <p id="subtitle" class="text-lg opacity-90">আপনার সব নোট এক জায়গায়</p>
+     </header><!-- Add Note Button -->
+     <div class="mb-8 text-center"><button id="addNoteBtn" class="px-8 py-4 rounded-xl font-bold text-xl shadow-lg hover:shadow-xl transition-all transform hover:scale-105"> + নোট যোগ করুন </button>
+     </div><!-- Note Editor Modal -->
+     <div id="noteModal" class="hidden fixed inset-0 flex items-center justify-center p-4" style="z-index: 1000;">
+      <div class="absolute inset-0 bg-black opacity-50" id="modalBackdrop"></div>
+      <div id="modalContent" class="relative rounded-2xl shadow-2xl p-8 max-w-2xl w-full" style="max-height: 90%; overflow-y: auto;">
+       <h2 id="modalTitle" class="text-3xl font-bold mb-6">নতুন নোট</h2>
+       <form id="noteForm">
+        <div class="mb-6"><label for="noteTitle" class="block text-lg font-semibold mb-2">শিরোনাম</label> <input type="text" id="noteTitle" required class="w-full px-4 py-3 rounded-lg border-2 focus:outline-none focus:ring-2 text-lg" placeholder="নোটের শিরোনাম লিখুন">
+        </div>
+        <div class="mb-6"><label for="noteContent" class="block text-lg font-semibold mb-2">বিস্তারিত</label> <textarea id="noteContent" required rows="8" class="w-full px-4 py-3 rounded-lg border-2 focus:outline-none focus:ring-2 text-lg resize-none" placeholder="আপনার নোট লিখুন..."></textarea>
+        </div>
+        <div class="flex gap-4"><button type="submit" id="saveNoteBtn" class="flex-1 py-3 rounded-lg font-bold text-lg shadow-md hover:shadow-lg transition-all"> সংরক্ষণ করুন </button> <button type="button" id="cancelBtn" class="flex-1 py-3 rounded-lg font-bold text-lg shadow-md hover:shadow-lg transition-all"> বাতিল </button>
+        </div>
+       </form>
+      </div>
+     </div><!-- Notes Grid -->
+     <div id="notesContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"><!-- Notes will be inserted here -->
+     </div><!-- Empty State -->
+     <div id="emptyState" class="text-center py-20">
+      <div class="text-8xl mb-4">
+       📝
+      </div>
+      <p id="emptyMessage" class="text-2xl font-semibold opacity-70">এখনো কোনো নোট নেই</p>
+      <p class="text-lg opacity-60 mt-2">উপরের বাটনে ক্লিক করে নতুন নোট যোগ করুন</p>
+     </div>
+    </div>
+   </div>
+  </main>
+  <script>
+    const defaultConfig = {
+      background_color: "#f0f4f8",
+      surface_color: "#ffffff",
+      text_color: "#1a202c",
+      primary_action_color: "#4299e1",
+      secondary_action_color: "#ed8936",
+      app_title: "📓 তরিকুলের নোটপ্যাড",
+      add_button_text: "+ নোট যোগ করুন",
+      empty_message: "এখনো কোনো নোট নেই"
+    };
+    
+    let allNotes = [];
+    let editingNote = null;
+    
+    const notesContainer = document.getElementById('notesContainer');
+    const emptyState = document.getElementById('emptyState');
+    const noteModal = document.getElementById('noteModal');
+    const noteForm = document.getElementById('noteForm');
+    const addNoteBtn = document.getElementById('addNoteBtn');
+    const cancelBtn = document.getElementById('cancelBtn');
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const saveNoteBtn = document.getElementById('saveNoteBtn');
+    
+    // Data handler
+    const dataHandler = {
+      onDataChanged(data) {
+        allNotes = data;
+        renderNotes();
+      }
+    };
+    
+    function renderNotes() {
+      if (allNotes.length === 0) {
+        notesContainer.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      
+      emptyState.classList.add('hidden');
+      
+      const sortedNotes = [...allNotes].sort((a, b) => 
+        new Date(b.updatedAt) - new Date(a.updatedAt)
+      );
+      
+      notesContainer.innerHTML = sortedNotes.map(note => {
+        const date = new Date(note.u
